@@ -1,38 +1,35 @@
 import os
+from google import genai
 
-import google.generativeai as genai
+# Get API key from the environment (do not paste the key here)
+API_KEY = os.getenv("GEMINI_API_KEY")
 
-api_key = os.getenv("GOOGLE_API_KEY")
-if not api_key:
-    raise RuntimeError(
-        "GOOGLE_API_KEY is not set. Set it in your environment before running this script."
-    )
+if not API_KEY:
+    raise ValueError("GEMINI_API_KEY is missing. Set your API key first.")
 
-genai.configure(api_key=api_key)
-model = genai.GenerativeModel("gemini-1.5-pro")
+# Configure Gemini
+client = genai.Client(api_key=API_KEY)
 
+# Gemini model
+MODEL = "gemini-3.5-flash-lite"
+
+# Dockerfile prompt
 PROMPT = """
-Generate an ideal Dockerfile for {language} with best practices. Return only the Dockerfile, without explanations, between two lines so it is easy to copy.
+Generate an ideal Dockerfile for {language} with best practices.
+
 Include:
 - Base image
 - Installing dependencies
-- Setting working directory
-- Adding source code
+- Setting the working directory
+- Copying source code
 - Running the application
-- A multi-stage Docker build
 """
 
+language = input("Enter a programming language: ").strip()
 
-def generate_dockerfile(language):
-    response = model.generate_content(PROMPT.format(language=language))
-    return response.text
+response = client.models.generate_content(
+    model=MODEL,
+    contents=PROMPT.format(language=language),
+)
 
-
-if __name__ == "__main__":
-    language = input("Enter the programming language: ").strip()
-    if not language:
-        raise ValueError("Programming language cannot be empty.")
-
-    dockerfile = generate_dockerfile(language)
-    print("\nGenerated Dockerfile:\n")
-    print(dockerfile)
+print(response.text)
